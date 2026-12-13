@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InputForge — editor de controles e remapeamento para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#14102b;color:#f1eaff}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:#201640;border-bottom:3px solid #37e0c8;flex-wrap:wrap}
+  #mascot{width:48px;height:48px;image-rendering:pixelated;background:#2e1d57;border-radius:8px;padding:4px}
+  h1{margin:0;font-size:1.7rem} h1 .forge{color:#37e0c8}
+  .sub{opacity:.88;font-size:.95rem;margin-top:2px;max-width:920px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  main>*{min-width:0}
+  .full{grid-column:1/-1}
+  .card{background:#201640;border:1px solid #3d2a6b;border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:1.05rem;color:#37e0c8}
+  label{display:block;font-size:.85rem;margin:10px 0 4px;opacity:.92}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #4c3685;background:#14102b;color:#f1eaff;font:inherit;min-width:0}
+  button{background:#6d28d9;color:#fff;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:.92rem}
+  button:hover{background:#7c3aed} button.sec{background:#3d2a6b} button.sec:hover{background:#4c3685}
+  button.destaque{background:#37e0c8;color:#04241e;font-weight:700} button.destaque:hover{background:#5eead4}
+  button.perigo{background:#8c3b4e} button.perigo:hover{background:#a34a5f}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row>*{flex:1 1 auto;min-width:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+  #msg{min-height:1.4em;margin-top:10px;color:#ffd98a;overflow-wrap:anywhere}
+  .legenda{font-size:.8rem;opacity:.87;margin-top:8px;line-height:1.55}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #3d2a6b;flex-wrap:wrap;cursor:pointer}
+  .lista li.ativo{background:#2e1d57;border-radius:8px}
+  .lista .txt{overflow-wrap:anywhere;min-width:0;font-size:.9rem;flex:1 1 160px}
+  .lista .botoes{display:flex;gap:5px;flex-wrap:wrap}
+  .mini{background:transparent;border:1px solid #4c3685;color:#e6dcff;padding:3px 8px;font-size:.82rem;border-radius:6px;cursor:pointer;white-space:nowrap}
+  .mini:hover{background:#3d2a6b} .mini.excluir:hover{background:#8c3b4e}
+  .vazio{opacity:.75;font-size:.9rem}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:.85em;color:#ffd98a;overflow-wrap:anywhere}
+  .chip{display:inline-block;padding:1px 7px;border-radius:99px;font-size:.72rem;font-weight:700;margin:1px 2px 1px 0}
+  .chip.movimento{background:#0d4d3f;color:#7bf0d4}
+  .chip.combate{background:#5c1f3d;color:#ffb3d1}
+  .chip.interface{background:#5c4a12;color:#ffd98a}
+  .chip.erro{background:#8c2436;color:#ffd7de}
+  .chip.aviso{background:#5c4a12;color:#ffe1a8}
+  .chip.entrada{background:#2e1d57;color:#cfc2ff;border:1px solid #4c3685;font-family:ui-monospace,Consolas,monospace;font-weight:400}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{padding:7px 6px;border-bottom:1px solid #3d2a6b;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{color:#37e0c8;font-size:.8rem}
+  tr.linha{cursor:pointer} tr.linha:hover{background:#2e1d57} tr.linha.ativo{background:#2e1d57}
+  #qaLista li{cursor:pointer}
+  .qaTipo{font-weight:700;color:#ffd98a}
+  /* editor de ligacoes */
+  .lado{border:1px solid #3d2a6b;border-radius:10px;padding:10px;margin-top:10px;background:#1a1238}
+  .lado h3{margin:0 0 4px;font-size:.92rem;color:#cfc2ff}
+  .capturaRow{display:flex;gap:6px;align-items:stretch}
+  .capturaRow input{flex:1 1 auto}
+  .capturaRow button{flex:0 0 auto;padding:8px 10px}
+  button.capturando{background:#f5b942;color:#2a1c00;font-weight:700}
+  #capturaAviso{display:none;margin-top:10px;padding:9px 12px;border-radius:8px;background:#5c4a12;color:#ffe1a8;font-weight:600}
+  #capturaAviso.on{display:block}
+  /* teclado visual */
+  #tecladoVisual{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .kbRow{display:flex;gap:4px;min-width:0}
+  .tecla{flex:1 1 0;min-width:0;text-align:center;padding:7px 1px;border-radius:6px;background:#14102b;border:1px solid #4c3685;font-size:.72rem;line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#bdb0e8;position:relative}
+  .tecla small{display:block;font-size:.58rem;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+  .tecla.usada{color:#14102b;font-weight:700}
+  .tecla.usada.movimento{background:#37e0c8;border-color:#37e0c8}
+  .tecla.usada.combate{background:#f472b6;border-color:#f472b6}
+  .tecla.usada.interface{background:#f5b942;border-color:#f5b942}
+  .tecla.conflito{outline:3px solid #ff4d6d;outline-offset:-1px}
+  .tecla.conflito::after{content:"⚠";position:absolute;top:0;right:2px;font-size:.62rem;color:#8c1028}
+  .legendaCores{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;margin-top:8px}
+  .legendaCores i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  /* gamepad svg */
+  #gamepadWrap svg{width:100%;height:auto;display:block}
+  .gp-corpo{fill:#2e1d57;stroke:#4c3685;stroke-width:2}
+  .gp-btn{fill:#14102b;stroke:#6d5aa8;stroke-width:1.5}
+  .gp-btn.ligado.movimento{fill:#37e0c8}
+  .gp-btn.ligado.combate{fill:#f472b6}
+  .gp-btn.ligado.interface{fill:#f5b942}
+  .gp-txt{fill:#f1eaff;font-size:11px;font-weight:700;text-anchor:middle}
+  .gp-rotulo{fill:#cfc2ff;font-size:9.5px;text-anchor:middle}
+  .gp-ligado-txt{fill:#14102b}
+  /* teste ao vivo */
+  #testeChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .testeChip{border:2px solid #4c3685;background:#14102b;border-radius:10px;padding:8px 11px;font-size:.88rem;min-width:0;overflow-wrap:anywhere}
+  .testeChip small{display:block;opacity:.75;font-size:.72rem}
+  .testeChip.aceso{background:#37e0c8;color:#04241e;border-color:#37e0c8;font-weight:700;box-shadow:0 0 14px rgba(55,224,200,.75)}
+  .testeChip.aceso small{opacity:.85}
+  #testeLog{list-style:none;margin:8px 0 0;padding:0;font-family:ui-monospace,Consolas,monospace;font-size:.78rem;max-height:190px;overflow-y:auto}
+  #testeLog li{padding:3px 6px;border-bottom:1px solid #3d2a6b;overflow-wrap:anywhere}
+  #gamepadStatus{font-weight:600;color:#ffd98a}
+  #saida{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;line-height:1.45;white-space:pre;min-height:150px}
+  #impTexto{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;min-height:90px}
+  /* modal de confirmacao de preset */
+  #modalPreset{display:none;position:fixed;inset:0;background:rgba(10,6,26,.78);z-index:50;align-items:center;justify-content:center;padding:16px}
+  #modalPreset.on{display:flex}
+  #modalPreset .caixa{background:#201640;border:2px solid #37e0c8;border-radius:14px;padding:18px;max-width:440px;width:100%}
+  #modalPreset h3{margin:0 0 8px;color:#37e0c8}
+  @media (max-width:820px){main{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.grid2,.grid3{grid-template-columns:1fr}h1{font-size:1.4rem}
+    .tecla{font-size:.6rem;padding:5px 0}.tecla small{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" aria-label="Mascote Lia"></canvas>
+  <div>
+    <h1>Input<span class="forge">Forge</span></h1>
+    <div class="sub">Editor de controles e remapeamento para jogos — ações por categoria, ligações de <b>teclado</b> (com captura real da tecla), <b>mouse</b>, <b>gamepad</b> e <b>toque</b>, detecção de conflitos, teclado visual ABNT2, desenho do gamepad, área de teste ao vivo e exportação em JSON, JavaScript e Markdown.</div>
+  </div>
+</header>
+<main>
+  <section class="full">
+    <div class="card">
+      <h2>🎮 Conjunto de controles</h2>
+      <div class="row" style="margin-top:0">
+        <div style="flex:2 1 220px"><label for="nomeConjunto" style="margin-top:0">Nome do conjunto</label><input id="nomeConjunto" type="text" placeholder="Ex.: Controles do meu jogo"></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnPreset" class="sec">📂 Exemplo: Controles de Aurel</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnNovo" class="sec">✨ Conjunto novo</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnBibliotecaSalvar">💾 Salvar na biblioteca</button></div>
+      </div>
+      <div class="row" aria-label="Presets de esquema">
+        <button class="sec" data-preset="wasd">⌨ Preset WASD</button>
+        <button class="sec" data-preset="setas">⬆ Preset Setas</button>
+        <button class="sec" data-preset="canhoto">✋ Preset Canhoto (IJKL)</button>
+        <button class="sec" data-preset="gamepad">🎮 Preset Só gamepad</button>
+      </div>
+      <div id="msg" role="status"></div>
+      <div class="legenda">A página abre com <b>“Controles de Aurel”</b>, um <b>exemplo genérico</b> para brincar sem medo — <b>não é cânone</b> de nenhum jogo. São 14 ações com <b>1 conflito plantado</b> (Atacar e Especial na mesma tecla) e <b>1 ação sem ligação</b> (Emote), para o QA mostrar o que sabe fazer. Presets de esquema trocam as ligações das ações conhecidas (mover, pular, atacar…); ações fora do esquema <b>mantêm</b> as ligações — exceto o “Só gamepad”, que limpa teclado/mouse/toque de todas. Tudo é salvo automaticamente neste navegador.</div>
+      <label>Biblioteca (conjuntos salvos neste navegador)</label>
+      <ul class="lista" id="bibliotecaLista"></ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="cardAcoes">
+      <h2>🕹 Ações</h2>
+      <div class="grid2">
+        <div><label for="buscaAcao">Buscar</label><input id="buscaAcao" type="text" placeholder="nome da ação…"></div>
+        <div><label for="filtroCategoria">Categoria</label><select id="filtroCategoria">
+          <option value="todas">Todas</option><option value="movimento">Movimento</option>
+          <option value="combate">Combate</option><option value="interface">Interface</option>
+        </select></div>
+      </div>
+      <div class="row"><button id="btnNovaAcao" class="destaque">➕ Nova ação</button></div>
+      <div class="legenda" id="resumoAcoes"></div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Ação</th><th>Ligações</th><th></th></tr></thead>
+        <tbody id="tabelaAcoes"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card" id="cardQA">
+      <h2>⚠️ Conflitos e QA</h2>
+      <label id="qaTitulo" style="margin-top:0">Problemas encontrados</label>
+      <ul class="lista" id="qaLista"></ul>
+      <div class="legenda">O QA confere: <b>conflito</b> (mesma entrada em 2+ ações — mesma categoria é <b>erro</b>, categorias diferentes é <b>aviso</b>), ação <b>sem nenhuma ligação</b> (erro), <b>eixo incompleto</b> sem lado positivo ou negativo (erro), <b>ligação reservada</b> do navegador como F5, F12 ou Ctrl+W (aviso) e nome duplicado. Clique num problema para ir à ação.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="cardEditor">
+      <h2>✏️ Editor da ação</h2>
+      <div class="grid3">
+        <div><label for="edNome">Nome</label><input id="edNome" type="text" placeholder="Pular"></div>
+        <div><label for="edCategoria">Categoria</label><select id="edCategoria">
+          <option value="movimento">Movimento</option><option value="combate">Combate</option><option value="interface">Interface</option>
+        </select></div>
+        <div><label for="edTipo">Tipo</label><select id="edTipo">
+          <option value="botao">Botão</option><option value="eixo">Eixo (+ / −)</option>
+        </select></div>
+      </div>
+      <div id="capturaAviso" role="status"></div>
+      <div id="edLigacoes"></div>
+      <div class="row">
+        <button id="btnDuplicar" class="sec">⧉ Duplicar ação</button>
+        <button id="btnExcluir" class="perigo">🗑 Excluir ação</button>
+      </div>
+      <div class="legenda">Teclado usa o <code>e.code</code> físico da tecla (<code>KeyW</code>, <code>Space</code>, <code>ArrowUp</code>…), então o remapeamento não muda com o layout do sistema. Clique em <b>pressionar tecla</b> e aperte a tecla de verdade (segure Ctrl/Alt para combos como <code>Ctrl+KeyW</code>; <b>Esc cancela</b>). No mouse, clique em <b>capturar mouse</b> e clique ou gire a rodinha. Ações de <b>eixo</b> têm ligações positivas (+) e negativas (−).</div>
+    </div>
+  </section>
+
+  <section class="full">
+    <div class="card" id="cardTeclado">
+      <h2>⌨ Teclado visual (ABNT2 simplificado) e gamepad</h2>
+      <div class="grid2">
+        <div>
+          <div id="tecladoVisual" aria-label="Teclado visual"></div>
+          <div class="legendaCores">
+            <span><i style="background:#37e0c8"></i>Movimento</span>
+            <span><i style="background:#f472b6"></i>Combate</span>
+            <span><i style="background:#f5b942"></i>Interface</span>
+            <span>⚠ com contorno vermelho = conflito</span>
+          </div>
+        </div>
+        <div id="gamepadWrap" aria-label="Desenho do gamepad"></div>
+      </div>
+      <div class="legenda">Teclas e botões ligados acendem com a cor da categoria e mostram a ação. O layout do teclado é um <b>ABNT2 simplificado</b> (fileiras principais, setas e espaço) — teclas fora dele continuam valendo nas ligações, só não aparecem no desenho.</div>
+    </div>
+  </section>
+
+  <section class="full">
+    <div class="card" id="cardTeste">
+      <h2>🔴 Teste ao vivo</h2>
+      <div class="legenda" style="margin-top:0">Aperte as teclas e clique com o mouse de verdade (fora dos campos de texto): a ação ligada <b>acende</b>, o contador sobe e o evento entra no registro. <span id="gamepadStatus">Gamepad: nenhum gamepad conectado.</span></div>
+      <div id="testeChips"></div>
+      <div class="row" style="max-width:320px"><button id="btnLimparTeste" class="sec">🧹 Limpar registro e contadores</button></div>
+      <label>Registro de eventos (mais recentes primeiro)</label>
+      <ul id="testeLog"></ul>
+    </div>
+  </section>
+
+  <section class="full">
+    <div class="card" id="cardExport">
+      <h2>⬇ Exportar / importar</h2>
+      <div class="grid2">
+        <div><label for="expFormato">Formato</label><select id="expFormato">
+          <option value="projeto">JSON do projeto (para reimportar aqui)</option>
+          <option value="simples">JSON simples {ação: {teclado, mouse, gamepad, toque}}</option>
+          <option value="js">Código JavaScript (mapa de teclas + isDown)</option>
+          <option value="markdown">Tabela Markdown</option>
+        </select></div>
+        <div style="align-self:end"><div class="row" style="margin-top:0">
+          <button id="btnExportar" class="destaque">Gerar</button>
+          <button id="btnBaixar" class="sec">Baixar arquivo</button>
+          <button id="btnCopiar" class="sec">Copiar</button>
+        </div></div>
+      </div>
+      <label for="saida">Saída</label>
+      <textarea id="saida" readonly placeholder="Clique em Gerar…"></textarea>
+      <label for="impTexto">Importar JSON do projeto (cole aqui)</label>
+      <textarea id="impTexto" placeholder='{"app":"inputforge","version":1,"name":"…","actions":[…]}'></textarea>
+      <div class="row" style="max-width:320px"><button id="btnImportar">⬆ Importar projeto</button></div>
+      <div class="legenda">Importações inválidas são <b>recusadas sem trocar o conjunto atual</b>: JSON de outro app, arquivo que não é JSON, ação duplicada, categoria ou tipo inválidos e ligação inválida (tecla, mouse ou gamepad fora das listas).</div>
+    </div>
+  </section>
+</main>
+
+<div id="modalPreset" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+  <div class="caixa">
+    <h3 id="modalTitulo">Aplicar preset?</h3>
+    <p id="modalTexto" class="legenda" style="font-size:.92rem"></p>
+    <div class="row">
+      <button id="modalConfirmar" class="destaque">Aplicar preset</button>
+      <button id="modalCancelar" class="sec">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+
+/* ---------- mascote Lia (mesmo mapa da família Forge) ---------- */
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+drawLiaInto($("mascot"));
+
+/* ---------- constantes ---------- */
+const CATEGORIAS=["movimento","combate","interface"];
+const MOUSE_OPCOES=["Botão esquerdo","Botão direito","Botão do meio","Rodinha para cima","Rodinha para baixo","Botão lateral (voltar)","Botão lateral (avançar)"];
+const GAMEPAD_OPCOES=["A / ✕","B / ○","X / □","Y / △","LB / L1","RB / R1","LT / L2","RT / R2",
+  "Back / Share","Start / Options","LS / L3","RS / R3","D-pad ↑","D-pad ↓","D-pad ←","D-pad →","Guia / Home",
+  "Eixo LX +","Eixo LX −","Eixo LY +","Eixo LY −","Eixo RX +","Eixo RX −","Eixo RY +","Eixo RY −"];
+const TOQUE_SUGESTOES=["Botão pular","Botão atacar","Botão especial","Botão interagir","Botão pausa","Botão ▲","Botão ▼","Botão ◀","Botão ▶"];
+const RESERVADAS=new Set(["F1","F5","F11","F12","Ctrl+KeyW","Ctrl+KeyT","Ctrl+KeyN","Ctrl+KeyR",
+  "Ctrl+Shift+KeyI","Ctrl+Shift+KeyJ","Ctrl+Shift+KeyC","Alt+F4","Meta+KeyD","Meta+KeyL","Ctrl+Alt+Delete"]);
+const CODIGO_RE=/^(Ctrl\+|Alt\+|Shift\+|Meta\+)*(Key[A-Z]|Digit[0-9]|F([1-9]|1[0-2])|Arrow(Up|Down|Left|Right)|Space|Enter|Escape|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|MetaLeft|MetaRight|CapsLock|Semicolon|Quote|Comma|Period|Slash|Backslash|BracketLeft|BracketRight|Minus|Equal|Backquote|Numpad[0-9]|NumpadEnter|NumpadAdd|NumpadSubtract|ContextMenu)$/;
+const LS_AUTO="inputforge:v1", LS_LIB="inputforge:biblioteca:v1";
+
+/* ---------- modelo ----------
+   conjunto: {name, actions:[{id,name,category,type,bindings}]}
+   botao: bindings={teclado:{principal,alternativa},mouse,gamepad,toque}
+   eixo:  bindings={positivo:{...},negativo:{...}} (mesma forma de cada lado) */
+let seq=0;
+const uid=()=>"a"+(++seq)+"-"+Date.now().toString(36);
+const ladoVazio=()=>({teclado:{principal:"",alternativa:""},mouse:"",gamepad:"",toque:""});
+function ligacao(nome,categoria,tipo,bindings){return {id:uid(),name:nome,category:categoria,type:tipo,bindings};}
+function lado(teclado,alternativa,mouse,gamepad,toque){
+  return {teclado:{principal:teclado||"",alternativa:alternativa||""},mouse:mouse||"",gamepad:gamepad||"",toque:toque||""};
+}
+function ladosDe(action){
+  if(action.type==="eixo") return [{lado:"positivo",dados:action.bindings.positivo},{lado:"negativo",dados:action.bindings.negativo}];
+  return [{lado:null,dados:action.bindings}];
+}
+function entradasDe(action){
+  const out=[];
+  for(const {lado:l,dados} of ladosDe(action)){
+    if(dados.teclado.principal) out.push({dispositivo:"teclado",valor:dados.teclado.principal,lado:l,slot:"principal"});
+    if(dados.teclado.alternativa) out.push({dispositivo:"teclado",valor:dados.teclado.alternativa,lado:l,slot:"alternativa"});
+    if(dados.mouse) out.push({dispositivo:"mouse",valor:dados.mouse,lado:l,slot:"mouse"});
+    if(dados.gamepad) out.push({dispositivo:"gamepad",valor:dados.gamepad,lado:l,slot:"gamepad"});
+    if(dados.toque) out.push({dispositivo:"toque",valor:dados.toque,lado:l,slot:"toque"});
+  }
+  return out;
+}
+function resumoLigacoes(action){
+  const e=entradasDe(action);
+  if(!e.length) return '<span class="chip erro">sem ligação</span>';
+  return e.map(x=>'<span class="chip entrada" title="'+esc(x.dispositivo)+'">'+esc((x.lado?(x.lado==="positivo"?"+ ":"− "):"")+x.valor)+"</span>").join("");
+}
+
+/* ---------- preset: Controles de Aurel (exemplo generico, nao-canon) ----------
+   14 acoes; conflito plantado: Atacar e Especial em KeyJ (mesma categoria);
+   Emote sem nenhuma ligacao. QA esperado: exatamente 2 problemas. */
+function preset(){
+  return {name:"Controles de Aurel",actions:[
+    ligacao("Mover para cima","movimento","botao",lado("KeyW","ArrowUp","","D-pad ↑","Botão ▲")),
+    ligacao("Mover para baixo","movimento","botao",lado("KeyS","ArrowDown","","D-pad ↓","Botão ▼")),
+    ligacao("Eixo horizontal","movimento","eixo",{
+      positivo:lado("KeyD","ArrowRight","","Eixo LX +","Botão ▶"),
+      negativo:lado("KeyA","ArrowLeft","","Eixo LX −","Botão ◀")}),
+    ligacao("Correr","movimento","botao",lado("ShiftLeft","","","LB / L1","Botão correr")),
+    ligacao("Pular","movimento","botao",lado("Space","","","A / ✕","Botão pular")),
+    ligacao("Esquivar","movimento","botao",lado("KeyQ","","","B / ○","Botão esquivar")),
+    ligacao("Atacar","combate","botao",lado("KeyJ","","Botão esquerdo","X / □","Botão atacar")),
+    ligacao("Especial","combate","botao",lado("KeyJ","","Rodinha para cima","Y / △","Botão especial")),
+    ligacao("Mirar","combate","botao",lado("KeyL","","Botão direito","LT / L2","Botão mirar")),
+    ligacao("Interagir","interface","botao",lado("KeyE","","","RS / R3","Botão interagir")),
+    ligacao("Inventário","interface","botao",lado("KeyI","","Botão lateral (voltar)","Back / Share","Botão inventário")),
+    ligacao("Mapa","interface","botao",lado("KeyM","","Botão do meio","RB / R1","Botão mapa")),
+    ligacao("Pausa","interface","botao",lado("Escape","","","Start / Options","Botão pausa")),
+    ligacao("Emote","interface","botao",lado("","","","",""))
+  ]};
+}
+function conjuntoNovo(){
+  return {name:"Meus controles",actions:[
+    ligacao("Mover para cima","movimento","botao",lado("KeyW","ArrowUp","","D-pad ↑","Botão ▲")),
+    ligacao("Pular","movimento","botao",lado("Space","","","A / ✕","Botão pular")),
+    ligacao("Pausa","interface","botao",lado("Escape","","","Start / Options","Botão pausa"))
+  ]};
+}
+
+/* ---------- presets de esquema ----------
+   Trocam o teclado (principal/alternativa) das acoes conhecidas pelo nome;
+   mouse/gamepad/toque nao mudam e acoes fora do esquema mantem tudo.
+   "gamepad" limpa teclado/mouse/toque de todas e garante o gamepad conhecido. */
+const ESQUEMAS={
+  wasd:{rotulo:"WASD",teclas:{
+    "cima":["KeyW","ArrowUp"],"baixo":["KeyS","ArrowDown"],"esquerda":["KeyA","ArrowLeft"],"direita":["KeyD","ArrowRight"],
+    "eixo horizontal+":["KeyD","ArrowRight"],"eixo horizontal-":["KeyA","ArrowLeft"],
+    "correr":["ShiftLeft",""],"pular":["Space",""],"esquivar":["KeyQ",""],
+    "atacar":["KeyJ",""],"especial":["KeyK",""],"mirar":["KeyL",""],
+    "interagir":["KeyE",""],"inventario":["KeyI",""],"mapa":["KeyM",""],"pausa":["Escape",""]}},
+  setas:{rotulo:"Setas",teclas:{
+    "cima":["ArrowUp",""],"baixo":["ArrowDown",""],"esquerda":["ArrowLeft",""],"direita":["ArrowRight",""],
+    "eixo horizontal+":["ArrowRight",""],"eixo horizontal-":["ArrowLeft",""],
+    "correr":["ShiftRight",""],"pular":["KeyZ",""],"esquivar":["KeyV",""],
+    "atacar":["KeyX",""],"especial":["KeyC",""],"mirar":["KeyB",""],
+    "interagir":["Enter",""],"inventario":["KeyI",""],"mapa":["KeyM",""],"pausa":["Escape",""]}},
+  canhoto:{rotulo:"Canhoto (IJKL)",teclas:{
+    "cima":["KeyI","ArrowUp"],"baixo":["KeyK","ArrowDown"],"esquerda":["KeyJ","ArrowLeft"],"direita":["KeyL","ArrowRight"],
+    "eixo horizontal+":["KeyL","ArrowRight"],"eixo horizontal-":["KeyJ","ArrowLeft"],
+    "correr":["ShiftRight",""],"pular":["Space",""],"esquivar":["KeyU",""],
+    "atacar":["KeyO",""],"especial":["KeyP",""],"mirar":["Semicolon",""],
+    "interagir":["Enter",""],"inventario":["KeyH",""],"mapa":["KeyN",""],"pausa":["Escape",""]}},
+  gamepad:{rotulo:"Só gamepad",gamepad:{
+    "cima":"D-pad ↑","baixo":"D-pad ↓","esquerda":"D-pad ←","direita":"D-pad →",
+    "eixo horizontal+":"Eixo LX +","eixo horizontal-":"Eixo LX −",
+    "correr":"LB / L1","pular":"A / ✕","esquivar":"B / ○",
+    "atacar":"X / □","especial":"Y / △","mirar":"LT / L2",
+    "interagir":"RS / R3","inventario":"Back / Share","mapa":"RB / R1","pausa":"Start / Options"}}
+};
+function chaveEsquema(action,ladoNome){
+  const n=norm(action.name);
+  const base=["eixo horizontal","cima","baixo","esquerda","direita","correr","pular","esquivar",
+    "atacar","especial","mirar","interagir","inventario","mapa","pausa"].find(k=>n.includes(k));
+  if(!base) return null;
+  if(action.type==="eixo") return base+(ladoNome==="positivo"?"+":"-");
+  return base;
+}
+function aplicarPreset(nome){
+  const esq=ESQUEMAS[nome];
+  if(!esq) return {ok:false,error:"Preset desconhecido: "+nome};
+  let tocadas=0;
+  for(const action of set.actions){
+    for(const {lado:l,dados} of ladosDe(action)){
+      const chave=chaveEsquema(action,l);
+      if(nome==="gamepad"){
+        dados.teclado={principal:"",alternativa:""}; dados.mouse=""; dados.toque="";
+        if(chave&&esq.gamepad[chave]){ dados.gamepad=esq.gamepad[chave]; tocadas++; }
+      }else if(chave&&esq.teclas[chave]){
+        dados.teclado={principal:esq.teclas[chave][0],alternativa:esq.teclas[chave][1]}; tocadas++;
+      }
+    }
+  }
+  autosave(); renderAll();
+  msg("Preset "+esq.rotulo+" aplicado ("+tocadas+" ligações ajustadas). Ações fora do esquema mantiveram as ligações.");
+  return {ok:true,preset:nome,ajustadas:tocadas};
+}
+
+/* ---------- QA / conflitos ---------- */
+function qa(){
+  const problemas=[];
+  const porEntrada=new Map();
+  for(const action of set.actions){
+    for(const e of entradasDe(action)){
+      const chave=e.dispositivo+"|"+e.valor;
+      if(!porEntrada.has(chave)) porEntrada.set(chave,[]);
+      porEntrada.get(chave).push({action,...e});
+    }
+  }
+  for(const [chave,usos] of porEntrada){
+    const nomes=[...new Set(usos.map(u=>u.action.name))];
+    const eixoMesmaAcao=usos.length>1&&nomes.length===1&&usos[0].action.type==="eixo";
+    if(nomes.length<2&&!eixoMesmaAcao) continue;
+    const categorias=new Set(usos.map(u=>u.action.category));
+    const severidade=categorias.size===1?"erro":"aviso";
+    const [dispositivo,valor]=chave.split("|");
+    problemas.push({type:"conflito",severity:severidade,dispositivo,entrada:valor,
+      actions:nomes,action:nomes[0],
+      message:"Conflito: "+valor+" ("+dispositivo+") está ligado a "+nomes.join(" e ")+
+        (severidade==="erro"?" — mesma categoria.":" — categorias diferentes.")});
+  }
+  const nomesVistos=new Map();
+  for(const action of set.actions){
+    const entradas=entradasDe(action);
+    if(!entradas.length){
+      problemas.push({type:"sem-ligacao",severity:"erro",actions:[action.name],action:action.name,
+        message:action.name+" não tem nenhuma ligação."});
+    }else if(action.type==="eixo"){
+      for(const {lado:l,dados} of ladosDe(action)){
+        const tem=dados.teclado.principal||dados.teclado.alternativa||dados.mouse||dados.gamepad||dados.toque;
+        if(!tem) problemas.push({type:"eixo-incompleto",severity:"erro",actions:[action.name],action:action.name,
+          message:action.name+": eixo sem ligação no lado "+(l==="positivo"?"positivo (+)":"negativo (−)")+"."});
+      }
+    }
+    for(const e of entradas){
+      if(e.dispositivo==="teclado"&&RESERVADAS.has(e.valor)){
+        problemas.push({type:"reservada",severity:"aviso",dispositivo:"teclado",entrada:e.valor,
+          actions:[action.name],action:action.name,
+          message:action.name+" usa "+e.valor+", ligação reservada do navegador — pode não chegar ao jogo."});
+      }
+    }
+    const chaveNome=norm(action.name);
+    if(nomesVistos.has(chaveNome)){
+      problemas.push({type:"nome-duplicado",severity:"erro",actions:[action.name],action:action.name,
+        message:"Nome de ação duplicado: "+action.name+"."});
+    }else nomesVistos.set(chaveNome,action);
+  }
+  const ordem={conflito:0,"sem-ligacao":1,"eixo-incompleto":2,reservada:3,"nome-duplicado":4};
+  problemas.sort((a,b)=>(ordem[a.type]-ordem[b.type])||a.message.localeCompare(b.message,"pt-BR"));
+  return problemas;
+}
+
+/* ---------- estado + autosave + biblioteca ---------- */
+let set=preset();
+let selectedId=set.actions[0].id;
+function selecionada(){ return set.actions.find(a=>a.id===selectedId)||set.actions[0]; }
+function msg(t){ $("msg").textContent=t||""; }
+function autosave(){ try{ localStorage.setItem(LS_AUTO,exportProject()); }catch(e){} }
+function loadAutosave(){
+  try{ const t=localStorage.getItem(LS_AUTO); if(!t) return false;
+    const r=validarProjeto(t); if(!r.ok) return false;
+    set=r.set; selectedId=set.actions[0]?set.actions[0].id:null; return true;
+  }catch(e){ return false; }
+}
+function biblioteca(){ try{ return JSON.parse(localStorage.getItem(LS_LIB)||"[]"); }catch(e){ return []; } }
+function salvarBiblioteca(lib){ try{ localStorage.setItem(LS_LIB,JSON.stringify(lib)); }catch(e){} }
+
+/* ---------- render: acoes / QA / biblioteca ---------- */
+function renderAcoes(){
+  const busca=norm($("buscaAcao").value), filtro=$("filtroCategoria").value;
+  const problemas=qa();
+  const comProblema=new Set(problemas.flatMap(p=>p.actions));
+  const visiveis=set.actions.filter(a=>(filtro==="todas"||a.category===filtro)&&(!busca||norm(a.name).includes(busca)));
+  $("resumoAcoes").textContent=set.actions.length+" ações · "+problemas.length+" problema(s) no QA";
+  $("tabelaAcoes").innerHTML=visiveis.map(a=>
+    '<tr class="linha'+(a.id===selectedId?" ativo":"")+'" data-id="'+a.id+'"><td><b>'+esc(a.name)+'</b> '+
+    '<span class="chip '+a.category+'">'+a.category+'</span>'+
+    (a.type==="eixo"?'<span class="chip entrada">eixo</span>':"")+
+    (comProblema.has(a.name)?'<span class="chip erro">⚠</span>':"")+
+    "</td><td>"+resumoLigacoes(a)+"</td>"+
+    '<td><button class="mini" data-editar="'+a.id+'">editar</button></td></tr>').join("")
+    ||'<tr><td colspan="3" class="vazio">Nenhuma ação com esse filtro.</td></tr>';
+}
+function renderQA(){
+  const problemas=qa();
+  $("qaTitulo").textContent="Problemas encontrados: "+problemas.length;
+  $("qaLista").innerHTML=problemas.length?problemas.map(p=>
+    '<li data-action="'+esc(p.action)+'" data-type="'+p.type+'"><span class="txt">'+
+    '<span class="chip '+p.severity+'">'+p.severity+'</span> <span class="qaTipo">'+esc(p.type)+"</span> "+
+    esc(p.message)+"</span></li>").join("")
+    :'<li class="vazio">✅ Nenhum problema — sem conflitos, sem ação órfã, sem ligação reservada.</li>';
+}
+function renderBiblioteca(){
+  const lib=biblioteca();
+  $("bibliotecaLista").innerHTML=lib.length?lib.map((item,i)=>
+    '<li><span class="txt"><b>'+esc(item.name)+'</b> <span class="vazio">('+item.actions.length+' ações)</span></span>'+
+    '<span class="botoes"><button class="mini" data-lib-abrir="'+i+'">abrir</button>'+
+    '<button class="mini excluir" data-lib-excluir="'+i+'">excluir</button></span></li>').join("")
+    :'<li class="vazio">Biblioteca vazia — salve o conjunto atual para reutilizar depois.</li>';
+}
+
+/* ---------- render: editor ---------- */
+let captura=null; /* {actionId, caminho} caminho ex. "teclado.principal", "positivo.mouse" */
+function opcoesSelect(opcoes,atual,vazio){
+  return '<option value="">'+esc(vazio)+"</option>"+opcoes.map(o=>
+    '<option value="'+esc(o)+'"'+(o===atual?" selected":"")+">"+esc(o)+"</option>").join("");
+}
+function editorLado(action,ladoNome,dados){
+  const prefixo=ladoNome?ladoNome+".":"";
+  const titulo=ladoNome?(ladoNome==="positivo"?"➕ Lado positivo (+)":"➖ Lado negativo (−)"):"Ligações";
+  const capBtn=(caminho,rotulo)=>'<button type="button" class="sec" data-capturar="'+prefixo+caminho+'">'+rotulo+"</button>";
+  return '<div class="lado"><h3>'+titulo+"</h3>"+
+    '<div class="grid2"><div><label>Tecla principal (e.code)</label><div class="capturaRow">'+
+      '<input type="text" data-campo="'+prefixo+'teclado.principal" value="'+esc(dados.teclado.principal)+'" placeholder="KeyW">'+
+      capBtn("teclado.principal","⌨ pressionar tecla")+"</div></div>"+
+    '<div><label>Tecla alternativa</label><div class="capturaRow">'+
+      '<input type="text" data-campo="'+prefixo+'teclado.alternativa" value="'+esc(dados.teclado.alternativa)+'" placeholder="ArrowUp">'+
+      capBtn("teclado.alternativa","⌨ pressionar tecla")+"</div></div></div>"+
+    '<div class="grid3"><div><label>Mouse</label><div class="capturaRow">'+
+      '<select data-campo="'+prefixo+'mouse">'+opcoesSelect(MOUSE_OPCOES,dados.mouse,"— sem mouse —")+"</select>"+
+      capBtn("mouse","🖱 capturar")+"</div></div>"+
+    '<div><label>Gamepad</label><select data-campo="'+prefixo+'gamepad">'+
+      opcoesSelect(GAMEPAD_OPCOES,dados.gamepad,"— sem gamepad —")+"</select></div>"+
+    '<div><label>Toque (botão virtual)</label><input type="text" list="toqueSugestoes" data-campo="'+prefixo+'toque" value="'+
+      esc(dados.toque)+'" placeholder="Botão pular"></div></div></div>';
+}
+function renderEditor(){
+  const a=selecionada(); if(!a){ $("edLigacoes").innerHTML='<p class="vazio">Nenhuma ação.</p>'; return; }
+  selectedId=a.id;
+  $("edNome").value=a.name; $("edCategoria").value=a.category; $("edTipo").value=a.type;
+  $("edLigacoes").innerHTML=ladosDe(a).map(({lado:l,dados})=>editorLado(a,l,dados)).join("")+
+    '<datalist id="toqueSugestoes">'+TOQUE_SUGESTOES.map(t=>'<option value="'+esc(t)+'">').join("")+"</datalist>";
+  atualizarCapturaUI();
+}
+function atualizarCapturaUI(){
+  const aviso=$("capturaAviso");
+  document.querySelectorAll("[data-capturar]").forEach(b=>
+    b.classList.toggle("capturando",!!captura&&b.dataset.capturar===captura.caminho));
+  if(captura){
+    aviso.textContent=captura.caminho.endsWith("mouse")
+      ?"🖱 Capturando mouse: clique ou gire a rodinha agora (Esc cancela)."
+      :"⌨ Capturando tecla: pressione a tecla agora — segure Ctrl/Alt para combo (Esc cancela).";
+    aviso.classList.add("on");
+  }else{ aviso.textContent=""; aviso.classList.remove("on"); }
+}
+function dadosDoCaminho(action,caminho){
+  const partes=caminho.split(".");
+  let dados=action.bindings;
+  if(partes[0]==="positivo"||partes[0]==="negativo"){ dados=action.bindings[partes[0]]; partes.shift(); }
+  return {dados,partes};
+}
+function setCampo(action,caminho,valor){
+  const {dados,partes}=dadosDoCaminho(action,caminho);
+  if(partes[0]==="teclado") dados.teclado[partes[1]]=valor;
+  else dados[partes[0]]=valor;
+}
+function iniciarCaptura(caminho){
+  const a=selecionada(); if(!a) return {ok:false};
+  captura={actionId:a.id,caminho};
+  atualizarCapturaUI();
+  return {ok:true,caminho};
+}
+function cancelarCaptura(){ captura=null; atualizarCapturaUI(); }
+function concluirCaptura(valor){
+  const a=set.actions.find(x=>x.id===captura.actionId);
+  if(a){ setCampo(a,captura.caminho,valor); autosave(); }
+  captura=null; renderAll();
+  if(a) msg("Ligação de "+a.name+" definida para "+valor+".");
+}
+
+/* ---------- render: teclado visual ABNT2 simplificado ---------- */
+const KB_LINHAS=[
+  [["Escape","Esc",1.4],["F1","F1"],["F2","F2"],["F3","F3"],["F4","F4"],["F5","F5"],["F6","F6"],["F7","F7"],["F8","F8"],["F9","F9"],["F10","F10"],["F11","F11"],["F12","F12"]],
+  [["Backquote","'"],["Digit1","1"],["Digit2","2"],["Digit3","3"],["Digit4","4"],["Digit5","5"],["Digit6","6"],["Digit7","7"],["Digit8","8"],["Digit9","9"],["Digit0","0"],["Minus","-"],["Equal","="],["Backspace","⌫",1.8]],
+  [["Tab","Tab",1.5],["KeyQ","Q"],["KeyW","W"],["KeyE","E"],["KeyR","R"],["KeyT","T"],["KeyY","Y"],["KeyU","U"],["KeyI","I"],["KeyO","O"],["KeyP","P"],["BracketLeft","´"],["BracketRight","["]],
+  [["CapsLock","Caps",1.7],["KeyA","A"],["KeyS","S"],["KeyD","D"],["KeyF","F"],["KeyG","G"],["KeyH","H"],["KeyJ","J"],["KeyK","K"],["KeyL","L"],["Semicolon","Ç"],["Quote","~"],["Enter","Enter",1.9]],
+  [["ShiftLeft","Shift",1.9],["KeyZ","Z"],["KeyX","X"],["KeyC","C"],["KeyV","V"],["KeyB","B"],["KeyN","N"],["KeyM","M"],["Comma",","],["Period","."],["Slash",";"],["ShiftRight","Shift",1.6],["ArrowUp","↑"]],
+  [["ControlLeft","Ctrl",1.5],["MetaLeft","Win"],["AltLeft","Alt"],["Space","Espaço",5],["AltRight","Alt"],["ControlRight","Ctrl",1.4],["ArrowLeft","←"],["ArrowDown","↓"],["ArrowRight","→"]]
+];
+function mapaTeclas(){
+  const mapa=new Map();
+  for(const a of set.actions) for(const e of entradasDe(a)){
+    if(e.dispositivo!=="teclado") continue;
+    const codigo=e.valor.split("+").pop();
+    if(!mapa.has(codigo)) mapa.set(codigo,[]);
+    mapa.get(codigo).push({action:a,valor:e.valor,lado:e.lado});
+  }
+  return mapa;
+}
+function renderTeclado(){
+  const mapa=mapaTeclas();
+  const conflitos=new Set(qa().filter(p=>p.type==="conflito"&&p.dispositivo==="teclado")
+    .map(p=>p.entrada.split("+").pop()));
+  $("tecladoVisual").innerHTML=KB_LINHAS.map(linha=>'<div class="kbRow">'+linha.map(([codigo,rotulo,largura])=>{
+    const usos=mapa.get(codigo)||[];
+    const classes=["tecla"];
+    if(usos.length) classes.push("usada",usos[0].action.category);
+    if(conflitos.has(codigo)) classes.push("conflito");
+    const titulo=usos.length?codigo+": "+usos.map(u=>u.action.name+(u.lado?" ("+(u.lado==="positivo"?"+":"−")+")":"")).join(", "):codigo;
+    const sub=usos.length?usos.map(u=>u.action.name).join(" / "):"";
+    return '<div class="'+classes.join(" ")+'" data-code="'+codigo+'" title="'+esc(titulo)+'" style="flex-grow:'+(largura||1)+'">'+
+      esc(rotulo)+(sub?"<small>"+esc(sub)+"</small>":"")+"</div>";
+  }).join("")+"</div>").join("");
+}
+
+/* ---------- render: gamepad SVG ---------- */
+function renderGamepad(){
+  const ligados=new Map();
+  for(const a of set.actions) for(const e of entradasDe(a))
+    if(e.dispositivo==="gamepad") ligados.set(e.valor,{action:a,lado:e.lado});
+  const cls=nome=>{const u=ligados.get(nome);return "gp-btn"+(u?" ligado "+u.action.category:"");};
+  const rotulo=(nome,x,y,sufixo)=>{const u=ligados.get(nome);
+    return u?'<text class="gp-rotulo" data-gp-rotulo="'+esc(nome)+'" x="'+x+'" y="'+y+'">'+esc(u.action.name+(sufixo||""))+"</text>":"";};
+  const btn=(nome,x,y,r,txt)=>'<circle class="'+cls(nome)+'" data-gamepad="'+esc(nome)+'" cx="'+x+'" cy="'+y+'" r="'+r+'"/>'+
+    '<text class="gp-txt'+(ligados.has(nome)?" gp-ligado-txt":"")+'" x="'+x+'" y="'+(y+4)+'">'+esc(txt)+"</text>"+rotulo(nome,x,y+r+13);
+  const ret=(nome,x,y,w,h,txt,rotuloY)=>'<rect class="'+cls(nome)+'" data-gamepad="'+esc(nome)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7"/>'+
+    '<text class="gp-txt'+(ligados.has(nome)?" gp-ligado-txt":"")+'" x="'+(x+w/2)+'" y="'+(y+h/2+4)+'">'+esc(txt)+"</text>"+
+    rotulo(nome,x+w/2,rotuloY==null?y+h+13:rotuloY);
+  $("gamepadWrap").innerHTML=
+  '<svg viewBox="0 0 560 360" role="img" aria-label="Gamepad com botões ligados destacados">'+
+    '<path class="gp-corpo" d="M110 96 Q110 74 150 74 L410 74 Q450 74 450 96 L492 270 Q498 308 462 304 Q428 300 396 260 L164 260 Q132 300 98 304 Q62 308 68 270 Z"/>'+
+    ret("LT / L2",86,16,74,26,"LT/L2",12)+ret("LB / L1",86,48,74,26,"LB/L1",88)+
+    ret("RT / R2",400,16,74,26,"RT/R2",12)+ret("RB / R1",400,48,74,26,"RB/R1",88)+
+    ret("D-pad ↑",128,112,34,34,"↑",106)+ret("D-pad ↓",128,180,34,34,"↓",228)+
+    ret("D-pad ←",94,146,34,34,"←",192)+ret("D-pad →",162,146,34,34,"→",192)+
+    btn("Y / △",414,112,24,"Y")+btn("X / □",366,160,24,"X")+btn("B / ○",462,160,24,"B")+btn("A / ✕",414,208,24,"A")+
+    btn("LS / L3",215,228,30,"LS")+btn("RS / R3",345,228,30,"RS")+
+    ret("Back / Share",238,110,40,20,"Back")+ret("Start / Options",292,110,44,20,"Start")+
+    btn("Guia / Home",280,158,15,"⌂")+
+    rotulo("Eixo LX +",215,284," (+)")+rotulo("Eixo LX −",215,298," (−)")+
+    rotulo("Eixo LY +",140,284," (+)")+rotulo("Eixo LY −",140,298," (−)")+
+    rotulo("Eixo RX +",345,284," (+)")+rotulo("Eixo RX −",345,298," (−)")+
+    rotulo("Eixo RY +",420,284," (+)")+rotulo("Eixo RY −",420,298," (−)")+
+    '<text class="gp-rotulo" x="280" y="346">Botões coloridos = ligados (cor da categoria), com o nome da ação</text>'+
+  "</svg>";
+  /* eixos ligados destacam o analogico correspondente */
+  const eixos=[["Eixo LX +","LS / L3"],["Eixo LX −","LS / L3"],["Eixo LY +","LS / L3"],["Eixo LY −","LS / L3"],
+               ["Eixo RX +","RS / R3"],["Eixo RX −","RS / R3"],["Eixo RY +","RS / R3"],["Eixo RY −","RS / R3"]];
+  for(const [eixo,stick] of eixos){
+    const u=ligados.get(eixo); if(!u) continue;
+    const el=document.querySelector('[data-gamepad="'+stick+'"]');
+    if(el&&!ligados.has(stick)) el.setAttribute("class","gp-btn ligado "+u.action.category);
+    if(el) el.setAttribute("data-eixo-ligado",eixo);
+  }
+}
+function renderDinamico(){ renderAcoes(); renderQA(); renderTeclado(); renderGamepad(); renderTesteChips(); }
+function renderAll(){
+  $("nomeConjunto").value=set.name;
+  renderDinamico(); renderEditor(); renderBiblioteca();
+}
+
+/* ---------- teste ao vivo ---------- */
+const testeAtivas=new Map(); /* chave actionId|lado -> {nome,lado,entrada} */
+const testeContagens={};
+const testeLog=[];
+let testeOrdem=0;
+function registrarEvento(action,ladoNome,entrada,pressionou){
+  const chave=action.id+"|"+(ladoNome||"");
+  if(pressionou){
+    if(testeAtivas.has(chave)) return false;
+    testeAtivas.set(chave,{nome:action.name,lado:ladoNome,entrada});
+    testeContagens[action.name]=(testeContagens[action.name]||0)+1;
+  }else{
+    if(!testeAtivas.has(chave)) return false;
+    testeAtivas.delete(chave);
+  }
+  testeLog.unshift({ordem:++testeOrdem,acao:action.name,lado:ladoNome,entrada,
+    tipo:pressionou?"pressionou":"soltou",hora:new Date().toLocaleTimeString("pt-BR")});
+  if(testeLog.length>50) testeLog.pop();
+  renderTesteChips(); renderTesteLog();
+  return true;
+}
+function dispararEntrada(dispositivo,valor,pressionou){
+  const atingidas=[];
+  for(const action of set.actions) for(const e of entradasDe(action)){
+    if(e.dispositivo===dispositivo&&e.valor===valor){
+      if(registrarEvento(action,e.lado,valor,pressionou)) atingidas.push(action.name);
+    }
+  }
+  return atingidas;
+}
+function renderTesteChips(){
+  $("testeChips").innerHTML=set.actions.map(a=>{
+    const ativaPos=testeAtivas.has(a.id+"|positivo"), ativaNeg=testeAtivas.has(a.id+"|negativo");
+    const ativa=testeAtivas.has(a.id+"|")||ativaPos||ativaNeg;
+    const direcao=a.type==="eixo"?(ativaPos?" (+)":ativaNeg?" (−)":""):"";
+    const entradas=entradasDe(a).map(e=>e.valor).join(" · ")||"sem ligação";
+    return '<div class="testeChip'+(ativa?" aceso":"")+'" data-teste="'+esc(a.name)+'"><b>'+esc(a.name)+direcao+"</b>"+
+      " ×"+(testeContagens[a.name]||0)+"<small>"+esc(entradas)+"</small></div>";
+  }).join("");
+}
+function renderTesteLog(){
+  $("testeLog").innerHTML=testeLog.length?testeLog.map(e=>
+    "<li>#"+e.ordem+" "+esc(e.hora)+" — <b>"+esc(e.acao)+"</b>"+(e.lado?" ("+(e.lado==="positivo"?"+":"−")+")":"")+
+    " · "+esc(e.entrada)+" · "+e.tipo+"</li>").join("")
+    :'<li class="vazio">Nenhum evento ainda — aperte uma tecla ligada.</li>';
+}
+function limparTeste(){
+  testeAtivas.clear();
+  for(const k of Object.keys(testeContagens)) delete testeContagens[k];
+  testeLog.length=0; testeOrdem=0;
+  renderTesteChips(); renderTesteLog();
+  return {ok:true};
+}
+/* gamepad real via Gamepad API (polling); sem controle, estado honesto */
+const GP_BOTOES=["A / ✕","B / ○","X / □","Y / △","LB / L1","RB / R1","LT / L2","RT / R2",
+  "Back / Share","Start / Options","LS / L3","RS / R3","D-pad ↑","D-pad ↓","D-pad ←","D-pad →","Guia / Home"];
+const GP_EIXOS=[["Eixo LX −","Eixo LX +"],["Eixo LY −","Eixo LY +"],["Eixo RX −","Eixo RX +"],["Eixo RY −","Eixo RY +"]];
+let gpAnterior={};
+function pollGamepad(){
+  let pads=[];
+  try{ pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[]; }catch(e){}
+  if(!pads.length){
+    $("gamepadStatus").textContent="Gamepad: nenhum gamepad conectado (conecte um controle e aperte um botão).";
+    gpAnterior={};
+    return;
+  }
+  const gp=pads[0];
+  $("gamepadStatus").textContent="Gamepad conectado: "+gp.id+" — aperte os botões para testar.";
+  const atual={};
+  gp.buttons.forEach((b,i)=>{ if(GP_BOTOES[i]) atual[GP_BOTOES[i]]=!!b.pressed; });
+  gp.axes.forEach((v,i)=>{
+    if(!GP_EIXOS[i]) return;
+    atual[GP_EIXOS[i][0]]=v<-0.5; atual[GP_EIXOS[i][1]]=v>0.5;
+  });
+  for(const nome of Object.keys(atual)){
+    if(atual[nome]&&!gpAnterior[nome]) dispararEntrada("gamepad",nome,true);
+    if(!atual[nome]&&gpAnterior[nome]) dispararEntrada("gamepad",nome,false);
+  }
+  gpAnterior=atual;
+}
+
+/* ---------- exportacoes ---------- */
+function exportProject(){
+  return JSON.stringify({app:"inputforge",version:1,name:set.name,
+    actions:set.actions.map(a=>({name:a.name,category:a.category,type:a.type,bindings:a.bindings}))},null,2);
+}
+function ladoSimples(dados){
+  const teclas=[dados.teclado.principal,dados.teclado.alternativa].filter(Boolean);
+  return {teclado:teclas.length>1?teclas:(teclas[0]||""),mouse:dados.mouse,gamepad:dados.gamepad,toque:dados.toque};
+}
+function exportSimpleJSON(){
+  const out={};
+  for(const a of set.actions){
+    if(a.type==="eixo"){
+      const pos=ladoSimples(a.bindings.positivo), neg=ladoSimples(a.bindings.negativo);
+      out[a.name]={teclado:{positivo:pos.teclado,negativo:neg.teclado},
+        mouse:{positivo:pos.mouse,negativo:neg.mouse},
+        gamepad:{positivo:pos.gamepad,negativo:neg.gamepad},
+        toque:{positivo:pos.toque,negativo:neg.toque}};
+    }else out[a.name]=ladoSimples(a.bindings);
+  }
+  return JSON.stringify(out,null,2);
+}
+function exportJS(){
+  const mapa={};
+  for(const a of set.actions){
+    for(const {lado:l,dados} of ladosDe(a)){
+      const teclas=[dados.teclado.principal,dados.teclado.alternativa].filter(Boolean);
+      if(!teclas.length) continue;
+      const nome=a.type==="eixo"?a.name+(l==="positivo"?" (+)":" (−)"):a.name;
+      mapa[nome]=teclas;
+    }
+  }
+  return "// Controles gerados pelo InputForge — conjunto \""+set.name+"\"\n"+
+    "// Usa e.code (posicao fisica da tecla), entao funciona em qualquer layout.\n"+
+    "const CONTROLES = "+JSON.stringify(mapa,null,2)+";\n\n"+
+    "const _pressionadas = new Set();\n"+
+    "addEventListener(\"keydown\", (e) => _pressionadas.add(e.code));\n"+
+    "addEventListener(\"keyup\", (e) => _pressionadas.delete(e.code));\n"+
+    "addEventListener(\"blur\", () => _pressionadas.clear());\n\n"+
+    "// isDown(\"Pular\") -> true enquanto a tecla da acao estiver pressionada.\n"+
+    "// Eixos: isDown(\"Eixo horizontal (+)\") e isDown(\"Eixo horizontal (−)\").\n"+
+    "function isDown(acao) {\n"+
+    "  return (CONTROLES[acao] || []).some((codigo) => _pressionadas.has(codigo));\n"+
+    "}\n";
+}
+function exportMarkdown(){
+  const cel=v=>String(v||"—").replace(/\|/g,"\\|");
+  const linhas=["# Controles — "+set.name,"",
+    "| Ação | Categoria | Tipo | Teclado | Mouse | Gamepad | Toque |",
+    "|---|---|---|---|---|---|---|"];
+  for(const a of set.actions){
+    if(a.type==="eixo"){
+      const p=a.bindings.positivo,n=a.bindings.negativo;
+      const par=(x,y)=>"+ "+(x||"—")+" / − "+(y||"—");
+      linhas.push("| "+cel(a.name)+" | "+a.category+" | eixo | "+
+        cel(par([p.teclado.principal,p.teclado.alternativa].filter(Boolean).join(" ou "),
+                [n.teclado.principal,n.teclado.alternativa].filter(Boolean).join(" ou ")))+" | "+
+        cel(par(p.mouse,n.mouse))+" | "+cel(par(p.gamepad,n.gamepad))+" | "+cel(par(p.toque,n.toque))+" |");
+    }else{
+      const d=a.bindings;
+      linhas.push("| "+cel(a.name)+" | "+a.category+" | botão | "+
+        cel([d.teclado.principal,d.teclado.alternativa].filter(Boolean).join(" ou "))+" | "+
+        cel(d.mouse)+" | "+cel(d.gamepad)+" | "+cel(d.toque)+" |");
+    }
+  }
+  return linhas.join("\n")+"\n";
+}
+
+/* ---------- importacao validada ---------- */
+function validarLado(bruto,onde){
+  if(bruto==null) return {ok:true,dados:ladoVazio()};
+  if(typeof bruto!=="object"||Array.isArray(bruto)) return {ok:false,error:"Ligação inválida em "+onde+": esperado objeto."};
+  const tec=bruto.teclado||{};
+  if(typeof tec!=="object"||Array.isArray(tec)) return {ok:false,error:"Ligação inválida em "+onde+": teclado deve ser objeto."};
+  const dados=ladoVazio();
+  for(const slot of ["principal","alternativa"]){
+    const v=tec[slot]==null?"":tec[slot];
+    if(typeof v!=="string"||(v!==""&&!CODIGO_RE.test(v)))
+      return {ok:false,error:"Ligação inválida em "+onde+": tecla \""+v+"\" não é um e.code válido."};
+    dados.teclado[slot]=v;
+  }
+  const mouse=bruto.mouse==null?"":bruto.mouse;
+  if(typeof mouse!=="string"||(mouse!==""&&!MOUSE_OPCOES.includes(mouse)))
+    return {ok:false,error:"Ligação inválida em "+onde+": mouse \""+mouse+"\" fora da lista."};
+  dados.mouse=mouse;
+  const gp=bruto.gamepad==null?"":bruto.gamepad;
+  if(typeof gp!=="string"||(gp!==""&&!GAMEPAD_OPCOES.includes(gp)))
+    return {ok:false,error:"Ligação inválida em "+onde+": gamepad \""+gp+"\" fora da lista."};
+  dados.gamepad=gp;
+  const toque=bruto.toque==null?"":bruto.toque;
+  if(typeof toque!=="string"||toque.length>40)
+    return {ok:false,error:"Ligação inválida em "+onde+": toque deve ser texto curto."};
+  dados.toque=toque;
+  return {ok:true,dados};
+}
+function validarProjeto(texto){
+  let bruto;
+  try{ bruto=JSON.parse(texto); }catch(e){ return {ok:false,error:"O arquivo não é JSON válido."}; }
+  if(!bruto||typeof bruto!=="object"||Array.isArray(bruto))
+    return {ok:false,error:"O arquivo não é um projeto do InputForge."};
+  if(bruto.app!=="inputforge")
+    return {ok:false,error:"Projeto de outro app ("+(bruto.app||"sem app")+"); esperado \"inputforge\"."};
+  if(!Array.isArray(bruto.actions)||!bruto.actions.length)
+    return {ok:false,error:"Projeto sem ações: \"actions\" deve ser uma lista com pelo menos 1 ação."};
+  const nomes=new Set(), actions=[];
+  for(const item of bruto.actions){
+    if(!item||typeof item!=="object") return {ok:false,error:"Ação inválida no projeto."};
+    const nome=typeof item.name==="string"?item.name.trim():"";
+    if(!nome) return {ok:false,error:"Ação sem nome no projeto."};
+    if(nomes.has(norm(nome))) return {ok:false,error:"Ação duplicada no projeto: "+nome+"."};
+    nomes.add(norm(nome));
+    if(!CATEGORIAS.includes(item.category))
+      return {ok:false,error:"Categoria inválida em "+nome+": \""+item.category+"\" (use movimento, combate ou interface)."};
+    if(item.type!=="botao"&&item.type!=="eixo")
+      return {ok:false,error:"Tipo inválido em "+nome+": \""+item.type+"\" (use botao ou eixo)."};
+    let bindings;
+    if(item.type==="eixo"){
+      const b=item.bindings||{};
+      const pos=validarLado(b.positivo,nome+" (+)"); if(!pos.ok) return pos;
+      const neg=validarLado(b.negativo,nome+" (−)"); if(!neg.ok) return neg;
+      bindings={positivo:pos.dados,negativo:neg.dados};
+    }else{
+      const r=validarLado(item.bindings,nome); if(!r.ok) return r;
+      bindings=r.dados;
+    }
+    actions.push(ligacao(nome,item.category,item.type,bindings));
+  }
+  return {ok:true,set:{name:typeof bruto.name==="string"&&bruto.name.trim()?bruto.name:"Controles importados",actions}};
+}
+function importProject(texto){
+  const r=validarProjeto(texto);
+  if(!r.ok){ msg("Importação recusada: "+r.error); return {ok:false,error:r.error}; }
+  set=r.set; selectedId=set.actions[0].id;
+  autosave(); renderAll();
+  msg("Projeto \""+set.name+"\" importado ("+set.actions.length+" ações).");
+  return {ok:true,actions:set.actions.length};
+}
+
+/* ---------- CRUD ---------- */
+function selecionarAcao(nomeOuId){
+  const a=set.actions.find(x=>x.id===nomeOuId)||set.actions.find(x=>norm(x.name)===norm(nomeOuId));
+  if(!a) return {ok:false,error:"Ação não encontrada: "+nomeOuId};
+  selectedId=a.id; renderAcoes(); renderEditor();
+  return {ok:true,name:a.name};
+}
+function nomeLivre(base){
+  let nome=base,i=2;
+  while(set.actions.some(a=>norm(a.name)===norm(nome))) nome=base+" "+(i++);
+  return nome;
+}
+function novaAcao(){
+  const a=ligacao(nomeLivre("Nova ação"),"movimento","botao",ladoVazio());
+  set.actions.push(a); selectedId=a.id;
+  autosave(); renderAll();
+  $("edNome").focus(); $("edNome").select();
+  return {ok:true,name:a.name};
+}
+function duplicarAcao(){
+  const a=selecionada(); if(!a) return {ok:false};
+  const copia=JSON.parse(JSON.stringify(a));
+  copia.id=uid(); copia.name=nomeLivre(a.name+" (cópia)");
+  set.actions.splice(set.actions.indexOf(a)+1,0,copia);
+  selectedId=copia.id; autosave(); renderAll();
+  msg("Ação duplicada: "+copia.name+".");
+  return {ok:true,name:copia.name};
+}
+function excluirAcao(){
+  const a=selecionada(); if(!a) return {ok:false};
+  set.actions=set.actions.filter(x=>x.id!==a.id);
+  selectedId=set.actions[0]?set.actions[0].id:null;
+  autosave(); renderAll();
+  msg("Ação "+a.name+" excluída.");
+  return {ok:true,name:a.name};
+}
+
+/* ---------- eventos: conjunto / biblioteca / presets ---------- */
+$("nomeConjunto").addEventListener("input",()=>{ set.name=$("nomeConjunto").value; autosave(); });
+$("btnPreset").addEventListener("click",()=>{
+  set=preset(); selectedId=set.actions[0].id; limparTeste();
+  autosave(); renderAll();
+  msg("Exemplo “Controles de Aurel” carregado (genérico, não-cânone).");
+});
+$("btnNovo").addEventListener("click",()=>{
+  set=conjuntoNovo(); selectedId=set.actions[0].id; limparTeste();
+  autosave(); renderAll(); msg("Conjunto novo criado.");
+});
+$("btnBibliotecaSalvar").addEventListener("click",()=>{
+  const lib=biblioteca();
+  const item=JSON.parse(exportProject());
+  const i=lib.findIndex(x=>norm(x.name)===norm(item.name));
+  if(i>=0) lib[i]=item; else lib.push(item);
+  salvarBiblioteca(lib); renderBiblioteca();
+  msg("“"+set.name+"” salvo na biblioteca.");
+});
+$("bibliotecaLista").addEventListener("click",ev=>{
+  const abrir=ev.target.closest("[data-lib-abrir]"), excluir=ev.target.closest("[data-lib-excluir]");
+  const lib=biblioteca();
+  if(abrir){
+    const r=validarProjeto(JSON.stringify(lib[+abrir.dataset.libAbrir]));
+    if(r.ok){ set=r.set; selectedId=set.actions[0].id; autosave(); renderAll();
+      msg("Conjunto “"+set.name+"” aberto da biblioteca."); }
+  }
+  if(excluir){ lib.splice(+excluir.dataset.libExcluir,1); salvarBiblioteca(lib); renderBiblioteca(); }
+});
+let presetPendente=null;
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+  presetPendente=b.dataset.preset;
+  $("modalTitulo").textContent="Aplicar preset "+ESQUEMAS[presetPendente].rotulo+"?";
+  $("modalTexto").textContent=presetPendente==="gamepad"
+    ?"Isso limpa as ligações de teclado, mouse e toque de TODAS as ações e garante os botões de gamepad das ações conhecidas. Ações sem botão conhecido ficam sem ligação (o QA avisa)."
+    :"Isso troca as teclas (principal e alternativa) das ações conhecidas — mover, pular, atacar, interagir… Mouse, gamepad e toque não mudam, e ações fora do esquema mantêm as ligações.";
+  $("modalPreset").classList.add("on");
+}));
+$("modalConfirmar").addEventListener("click",()=>{
+  $("modalPreset").classList.remove("on");
+  if(presetPendente) aplicarPreset(presetPendente);
+  presetPendente=null;
+});
+$("modalCancelar").addEventListener("click",()=>{
+  $("modalPreset").classList.remove("on"); presetPendente=null;
+});
+
+/* ---------- eventos: acoes / QA / editor ---------- */
+$("buscaAcao").addEventListener("input",renderAcoes);
+$("filtroCategoria").addEventListener("change",renderAcoes);
+$("btnNovaAcao").addEventListener("click",novaAcao);
+$("btnDuplicar").addEventListener("click",duplicarAcao);
+$("btnExcluir").addEventListener("click",excluirAcao);
+$("tabelaAcoes").addEventListener("click",ev=>{
+  const linha=ev.target.closest("tr.linha");
+  if(linha) selecionarAcao(linha.dataset.id);
+});
+$("qaLista").addEventListener("click",ev=>{
+  const li=ev.target.closest("li[data-action]");
+  if(!li) return;
+  selecionarAcao(li.dataset.action);
+  $("cardEditor").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("edNome").addEventListener("input",()=>{
+  const a=selecionada(); if(!a) return;
+  a.name=$("edNome").value; autosave(); renderDinamico();
+});
+$("edCategoria").addEventListener("change",()=>{
+  const a=selecionada(); if(!a) return;
+  a.category=$("edCategoria").value; autosave(); renderDinamico();
+});
+$("edTipo").addEventListener("change",()=>{
+  const a=selecionada(); if(!a) return;
+  const novo=$("edTipo").value;
+  if(novo===a.type) return;
+  if(novo==="eixo") a.bindings={positivo:a.bindings,negativo:ladoVazio()};
+  else a.bindings=a.bindings.positivo;
+  a.type=novo; autosave(); renderAll();
+});
+$("edLigacoes").addEventListener("input",ev=>{
+  const campo=ev.target.closest("[data-campo]"); if(!campo) return;
+  const a=selecionada(); if(!a) return;
+  setCampo(a,campo.dataset.campo,campo.value);
+  autosave(); renderDinamico();
+});
+$("edLigacoes").addEventListener("change",ev=>{
+  const campo=ev.target.closest("select[data-campo]"); if(!campo) return;
+  const a=selecionada(); if(!a) return;
+  setCampo(a,campo.dataset.campo,campo.value);
+  autosave(); renderDinamico();
+});
+$("edLigacoes").addEventListener("click",ev=>{
+  const btn=ev.target.closest("[data-capturar]"); if(!btn) return;
+  if(captura&&captura.caminho===btn.dataset.capturar) cancelarCaptura();
+  else iniciarCaptura(btn.dataset.capturar);
+});
+
+/* ---------- captura real + teste ao vivo (teclado/mouse) ---------- */
+const MODIFICADORES=new Set(["ShiftLeft","ShiftRight","ControlLeft","ControlRight","AltLeft","AltRight","MetaLeft","MetaRight"]);
+let modificadorPendente=null;
+function comboDoEvento(e){
+  if(MODIFICADORES.has(e.code)) return e.code;
+  const partes=[];
+  if(e.ctrlKey) partes.push("Ctrl");
+  if(e.altKey) partes.push("Alt");
+  if(e.shiftKey) partes.push("Shift");
+  if(e.metaKey) partes.push("Meta");
+  partes.push(e.code);
+  return partes.join("+");
+}
+function alvoEditavel(e){
+  return e.target&&e.target.closest&&e.target.closest("input,select,textarea,[contenteditable]");
+}
+window.addEventListener("keydown",e=>{
+  if(captura&&!captura.caminho.endsWith("mouse")){
+    e.preventDefault();
+    if(e.code==="Escape"){ cancelarCaptura(); msg("Captura cancelada."); return; }
+    if(MODIFICADORES.has(e.code)){ modificadorPendente=e.code; return; }
+    modificadorPendente=null;
+    concluirCaptura(comboDoEvento(e));
+    return;
+  }
+  if(captura&&e.code==="Escape"){ cancelarCaptura(); msg("Captura cancelada."); return; }
+  if(e.repeat||alvoEditavel(e)) return;
+  const atingidas=dispararEntrada("teclado",comboDoEvento(e),true);
+  if(atingidas.length&&["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"].includes(e.code)) e.preventDefault();
+});
+window.addEventListener("keyup",e=>{
+  if(captura&&!captura.caminho.endsWith("mouse")&&modificadorPendente===e.code){
+    modificadorPendente=null;
+    concluirCaptura(e.code);
+    return;
+  }
+  if(alvoEditavel(e)) return;
+  dispararEntrada("teclado",comboDoEvento(e),false);
+  /* soltar o modificador tambem solta combos presos (ex.: Ctrl+KeyW) */
+  for(const [chave,ativa] of [...testeAtivas]){
+    if(ativa.entrada.includes("+")){
+      const a=set.actions.find(x=>x.name===ativa.nome);
+      if(a) registrarEvento(a,ativa.lado,ativa.entrada,false);
+    }
+  }
+});
+const MOUSE_BOTOES={0:"Botão esquerdo",1:"Botão do meio",2:"Botão direito",3:"Botão lateral (voltar)",4:"Botão lateral (avançar)"};
+window.addEventListener("mousedown",e=>{
+  const valor=MOUSE_BOTOES[e.button];
+  if(captura&&captura.caminho.endsWith("mouse")){
+    e.preventDefault();
+    if(valor) concluirCaptura(valor);
+    return;
+  }
+  if(!valor||alvoEditavel(e)||(e.target.closest&&e.target.closest("button,a"))) return;
+  dispararEntrada("mouse",valor,true);
+});
+window.addEventListener("mouseup",e=>{
+  const valor=MOUSE_BOTOES[e.button];
+  if(valor) dispararEntrada("mouse",valor,false);
+});
+window.addEventListener("wheel",e=>{
+  const valor=e.deltaY<0?"Rodinha para cima":"Rodinha para baixo";
+  if(captura&&captura.caminho.endsWith("mouse")){
+    e.preventDefault(); concluirCaptura(valor); return;
+  }
+  if(alvoEditavel(e)) return;
+  if(dispararEntrada("mouse",valor,true).length)
+    setTimeout(()=>dispararEntrada("mouse",valor,false),180);
+},{passive:false});
+window.addEventListener("contextmenu",e=>{ if(captura) e.preventDefault(); });
+$("btnLimparTeste").addEventListener("click",()=>{ limparTeste(); msg("Registro e contadores limpos."); });
+
+/* ---------- eventos: exportar / importar ---------- */
+function gerarSaida(){
+  const formato=$("expFormato").value;
+  $("saida").value=formato==="projeto"?exportProject()
+    :formato==="simples"?exportSimpleJSON()
+    :formato==="js"?exportJS():exportMarkdown();
+  return formato;
+}
+$("btnExportar").addEventListener("click",()=>{ gerarSaida(); msg("Exportação gerada."); });
+$("btnBaixar").addEventListener("click",()=>{
+  const formato=gerarSaida();
+  const ext={projeto:"json",simples:"json",js:"js",markdown:"md"}[formato];
+  const nome=norm(set.name).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"controles";
+  const blob=new Blob([$("saida").value],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=nome+"-controles."+ext; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),500);
+});
+$("btnCopiar").addEventListener("click",async()=>{
+  gerarSaida();
+  try{ await navigator.clipboard.writeText($("saida").value); msg("Exportação copiada."); }
+  catch(e){ $("saida").select(); msg("Selecione e copie a saída manualmente."); }
+});
+$("btnImportar").addEventListener("click",()=>importProject($("impTexto").value));
+
+/* ---------- API publica ---------- */
+window.InputForge={
+  version:"1.0.0",
+  state:()=>({name:set.name,totalActions:set.actions.length,selected:selecionada()?selecionada().name:null,
+    problems:qa().length}),
+  getSet:()=>JSON.parse(JSON.stringify(set)),
+  loadPreset:()=>{ set=preset(); selectedId=set.actions[0].id; limparTeste(); autosave(); renderAll(); return {ok:true}; },
+  actions:()=>JSON.parse(JSON.stringify(set.actions)),
+  qa, conflitos:qa,
+  aplicarPreset, applyPreset:aplicarPreset,
+  exportProject, exportSimpleJSON, exportJSONSimples:exportSimpleJSON,
+  exportJS, exportMarkdown, importProject,
+  selectAction:selecionarAcao, selecionarAcao,
+  addAction:novaAcao, novaAcao, duplicateAction:duplicarAcao, duplicarAcao,
+  deleteAction:excluirAcao, excluirAcao,
+  startCapture:iniciarCaptura, iniciarCaptura, cancelCapture:cancelarCaptura,
+  simularTecla:(codigo,pressionou=true)=>dispararEntrada("teclado",codigo,pressionou),
+  simularMouse:(valor,pressionou=true)=>dispararEntrada("mouse",valor,pressionou),
+  simularGamepad:(valor,pressionou=true)=>dispararEntrada("gamepad",valor,pressionou),
+  testState:()=>({active:[...testeAtivas.values()].map(a=>a.nome),
+    counts:{...testeContagens},log:JSON.parse(JSON.stringify(testeLog))}),
+  clearTest:limparTeste, limparTeste,
+  reservadas:[...RESERVADAS],
+  mouseOpcoes:[...MOUSE_OPCOES], gamepadOpcoes:[...GAMEPAD_OPCOES]
+};
+
+/* ---------- inicio ---------- */
+loadAutosave();
+renderAll();
+renderTesteLog();
+pollGamepad();
+setInterval(pollGamepad,120);
+</script>
+</body>
+</html>
